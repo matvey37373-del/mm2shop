@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MM2 Market — с логом покупок</title>
+    <style>
+        /* ===== FunPay стиль (твой любимый) ===== */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, system-ui, sans-serif; }
+        body { background: #0e0e12; color: #e4e4e7; padding: 20px; }
+        .container { max-width: 1300px; margin: 0 auto; }
+
+        .header {
+            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+            background: #181a20; padding: 12px 24px; border-radius: 12px;
+            border: 1px solid #2a2d36; margin-bottom: 30px;
+        }
+        .logo { font-size: 22px; font-weight: 700; color: #fff; }
+        .logo span { color: #2ecc71; }
+        .header-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+        .header-actions button {
+            background: #2a2d36; border: none; color: #ddd; padding: 8px 18px;
+            border-radius: 30px; cursor: pointer; font-weight: 600; font-size: 14px;
+            transition: 0.2s;
+        }
+        .header-actions button:hover { background: #3b3f4a; color: #fff; }
+        .btn-green { background: #2ecc71 !important; color: #0e0e12 !important; }
+        .btn-green:hover { background: #27ae60 !important; }
+        .btn-red { background: #e74c3c !important; }
+        .btn-red:hover { background: #c0392b !important; }
+        .user-block {
+            display: none; align-items: center; gap: 12px;
+            background: #1e2128; padding: 6px 16px 6px 20px;
+            border-radius: 40px; border: 1px solid #2a2d36; font-size: 14px;
+        }
+        .user-block .balance { color: #f1c40f; font-weight: 700; }
+
+        .section-title {
+            font-size: 22px; font-weight: 700; margin-bottom: 24px;
+            border-left: 4px solid #2ecc71; padding-left: 14px;
+        }
+        .catalog {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+            gap: 20px;
+        }
+        .card {
+            background: #181a20; border-radius: 12px; padding: 16px;
+            border: 1px solid #2a2d36; transition: 0.2s; display: flex; flex-direction: column;
+        }
+        .card:hover { border-color: #2ecc71; transform: translateY(-3px); }
+        .card .img {
+            width: 100%; height: 140px; background: #121418; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 14px; color: #6b7280;
+            border: 1px solid #252832; margin-bottom: 14px;
+        }
+        .card .name { font-weight: 600; font-size: 16px; margin-bottom: 4px; }
+        .card .type { font-size: 12px; color: #8e95a5; margin-bottom: 8px; }
+        .card .rarity { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 14px; }
+        .card .footer {
+            display: flex; justify-content: space-between; align-items: center;
+            border-top: 1px solid #252832; padding-top: 12px; margin-top: auto;
+        }
+        .card .price { font-weight: 700; font-size: 17px; color: #f1c40f; }
+        .card .btn-buy {
+            background: #2ecc71; border: none; color: #0e0e12; padding: 6px 16px;
+            border-radius: 40px; font-weight: 700; cursor: pointer; transition: 0.2s; font-size: 13px;
+        }
+        .card .btn-buy:hover { background: #27ae60; }
+
+        /* ===== КОРЗИНА ===== */
+        .cart-sidebar {
+            position: fixed; top: 0; right: -400px; width: 380px; max-width: 100%;
+            height: 100%; background: #181a20; border-left: 1px solid #2a2d36;
+            padding: 24px; transition: 0.35s; z-index: 999;
+            display: flex; flex-direction: column; box-shadow: -8px 0 30px rgba(0,0,0,0.7);
+        }
+        .cart-sidebar.open { right: 0; }
+        .cart-header {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid #2a2d36; padding-bottom: 14px; margin-bottom: 20px;
+        }
+        .cart-header h2 { font-size: 20px; }
+        .cart-close {
+            background: #2a2d36; border: none; color: #ddd; padding: 4px 14px;
+            border-radius: 40px; font-size: 18px; cursor: pointer;
+        }
+        .cart-items { flex: 1; overflow-y: auto; margin-bottom: 20px; }
+        .cart-item {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #121418; padding: 10px 14px; border-radius: 8px;
+            margin-bottom: 10px; border: 1px solid #252832;
+        }
+        .cart-item .info .name { font-weight: 600; font-size: 14px; }
+        .cart-item .info .price { color: #f1c40f; font-size: 13px; font-weight: 700; }
+        .cart-item .remove {
+            background: #e74c3c; border: none; color: #fff; padding: 2px 10px;
+            border-radius: 30px; cursor: pointer;
+        }
+        .cart-footer { border-top: 1px solid #2a2d36; padding-top: 16px; }
+        .cart-total {
+            display: flex; justify-content: space-between; font-size: 17px;
+            font-weight: 700; margin-bottom: 16px;
+        }
+        .cart-total .sum { color: #f1c40f; }
+        .btn-checkout {
+            background: #2ecc71; border: none; color: #0e0e12; padding: 14px;
+            width: 100%; border-radius: 40px; font-weight: 700; font-size: 16px;
+            cursor: pointer; transition: 0.2s;
+        }
+        .btn-checkout:hover { background: #27ae60; }
+
+        /* ===== АДМИН-ПАНЕЛЬ ===== */
+        .admin-section {
+            display: none; background: #181a20; border: 1px solid #2a2d36;
+            border-radius: 12px; padding: 24px; margin-bottom: 40px;
+        }
+        .admin-section h3 {
+            font-size: 17px; margin: 20px 0 12px 0; color: #2ecc71;
+        }
+        .admin-section h3:first-of-type { margin-top: 0; }
+        .admin-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px; background: #121418; padding: 16px; border-radius: 8px;
+            border: 1px solid #252832; margin-bottom: 16px; align-items: flex-end;
+        }
+        .admin-grid .field { display: flex; flex-direction: column; gap: 4px; }
+        .admin-grid .field label { font-size: 11px; color: #8e95a5; text-transform: uppercase; letter-spacing: 0.3px; }
+        .admin-grid input, .admin-grid select {
+            background: #0e0e12; border: 1px solid #2a2d36; color: #e4e4e7;
+            padding: 8px 10px; border-radius: 6px; font-size: 13px; width: 100%;
+        }
+        .admin-table-wrap { overflow-x: auto; margin: 16px 0; }
+        .admin-table {
+            width: 100%; border-collapse: collapse; font-size: 13px;
+        }
+        .admin-table th {
+            background: #121418; text-align: left; padding: 10px 8px;
+            border-bottom: 2px solid #2a2d36; color: #8e95a5; font-weight: 600;
+        }
+        .admin-table td { padding: 8px; border-bottom: 1px solid #252832; vertical-align: middle; }
+        .admin-table input {
+            background: #0e0e12; border: 1px solid #2a2d36; color: #e4e4e7;
+            padding: 5px 8px; border-radius: 4px; width: 100%; font-size: 13px;
+        }
+        .admin-table .btn-del {
+            background: #e74c3c; border: none; color: #fff; padding: 4px 12px;
+            border-radius: 30px; cursor: pointer; font-size: 12px;
+        }
+        .btn-sm { padding: 6px 14px; border-radius: 30px; border: none; font-weight: 600; cursor: pointer; font-size: 13px; }
+        .btn-sm-green { background: #2ecc71; color: #0e0e12; }
+        .btn-sm-green:hover { background: #27ae60; }
+
+        /* ===== ЛОГ ПОКУПОК ===== */
+        .log-container {
+            background: #121418; border: 1px solid #252832; border-radius: 8px;
+            padding: 12px; max-height: 300px; overflow-y: auto; margin: 12px 0;
+        }
+        .log-entry {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 8px 12px; border-bottom: 1px solid #1e2128; font-size: 13px;
+        }
+        .log-entry:last-child { border-bottom: none; }
+        .log-entry .buyer { color: #8e95a5; }
+        .log-entry .item { color: #e4e4e7; font-weight: 600; }
+        .log-entry .price { color: #f1c40f; font-weight: 700; }
+        .log-entry .time { color: #6b7280; font-size: 11px; }
+        .log-entry .btn-write {
+            background: #2a2d36; border: none; color: #ddd; padding: 2px 12px;
+            border-radius: 30px; cursor: pointer; font-size: 12px;
+        }
+        .log-entry .btn-write:hover { background: #3b3f4a; color: #fff; }
+
+        /* ===== МОДАЛКИ ===== */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+            display: flex; align-items: center; justify-content: center; z-index: 9999;
+            opacity: 0; pointer-events: none; transition: 0.2s;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal {
+            background: #181a20; padding: 30px; border-radius: 12px;
+            max-width: 420px; width: 100%; border: 1px solid #2a2d36;
+        }
+        .modal h2 { text-align: center; margin-bottom: 18px; font-size: 20px; }
+        .modal .field { margin-bottom: 14px; }
+        .modal .field label { display: block; font-size: 12px; color: #8e95a5; margin-bottom: 4px; }
+        .modal .field input, .modal .field textarea {
+            width: 100%; padding: 10px; background: #0e0e12; border: 1px solid #2a2d36;
+            color: #e4e4e7; border-radius: 6px; resize: vertical;
+        }
+        .modal .field textarea { min-height: 80px; }
+        .modal .actions {
+            display: flex; gap: 12px; margin-top: 20px;
+        }
+        .modal .actions button {
+            flex: 1; padding: 10px; border-radius: 40px; border: none;
+            font-weight: 700; cursor: pointer;
+        }
+        .modal .actions .btn-cancel { background: #2a2d36; color: #ddd; }
+        .modal .actions .btn-cancel:hover { background: #3b3f4a; }
+        .modal .actions .btn-login { background: #2ecc71; color: #0e0e12; }
+        .modal .actions .btn-login:hover { background: #27ae60; }
+        .modal .gamepass-link { text-align: center; margin: 16px 0; }
+        .modal .gamepass-link a {
+            display: inline-block; background: #2ecc71; color: #0e0e12;
+            padding: 10px 24px; border-radius: 40px; font-weight: 700; text-decoration: none;
+        }
+        .modal .gamepass-link a:hover { background: #27ae60; }
+
+        .hidden { display: none !important; }
+        .text-muted { color: #8e95a5; font-size: 13px; }
+        .mt-12 { margin-top: 12px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- HEADER -->
+    <header class="header">
+        <div class="logo">MM2<span>MARKET</span></div>
+        <div class="header-actions">
+            <button class="btn-green" id="admin-panel-btn" style="display:none;" onclick="toggleAdminSection()">Админ-панель</button>
+            <div class="user-block" id="user-display-block" style="display: none;">
+                <span id="current-username-text">Пользователь</span>
+                <span>|</span>
+                <span class="balance" id="current-balance-text">0</span>
+                <span>R$</span>
+                <button class="btn-sm btn-sm-green" onclick="openDepositModal()">+</button>
+            </div>
+            <button class="btn" id="auth-btn" onclick="openAuthModal()">Войти</button>
+            <button class="btn" onclick="toggleCartSidebar(true)">🛒 <span id="cart-counter-display">0</span></button>
+        </div>
+    </header>
+
+    <!-- CATALOG -->
+    <section>
+        <h2 class="section-title">Каталог скинов MM2</h2>
+        <div class="catalog" id="market-catalog-grid"></div>
+    </section>
+
+    <!-- ADMIN PANEL -->
+    <section class="admin-section" id="admin-panel-section">
+
+        <h3>📋 Лог покупок</h3>
+        <div class="log-container" id="purchase-log-container">
+            <!-- сюда будут записи -->
+        </div>
+
+        <h3>⚙️ Управление платформой</h3>
+
+        <h4 style="color:#8e95a5; font-size:14px; margin:12px 0 6px;">Ссылка на Gamepass</h4>
+        <div class="admin-grid" style="grid-template-columns: 1fr auto;">
+            <div class="field">
+                <label>URL для пополнения</label>
+                <input type="text" id="admin-gamepass-url" placeholder="https://www.roblox.com/game-pass/..." />
+            </div>
+            <button class="btn-sm btn-sm-green" style="height:38px;" onclick="saveGamepassUrl()">Сохранить</button>
+        </div>
+
+        <h4 style="color:#8e95a5; font-size:14px; margin:12px 0 6px;">Начислить Robux пользователю</h4>
+        <div class="admin-grid" style="grid-template-columns: 1fr 1fr auto;">
+            <div class="field">
+                <label>Логин</label>
+                <input type="text" id="admin-target-username" placeholder="admin" />
+            </div>
+            <div class="field">
+                <label>Сумма</label>
+                <input type="number" id="admin-deposit-amount" placeholder="100" />
+            </div>
+            <button class="btn-sm btn-sm-green" style="height:38px;" onclick="adminAddBalanceToUser()">Начислить</button>
+        </div>
+
+        <h4 style="color:#8e95a5; font-size:14px; margin:12px 0 6px;">Список товаров</h4>
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead><tr><th>Название</th><th>Тип</th><th>Редкость</th><th>Цена (R$)</th><th style="width:80px;"></th></tr></thead>
+                <tbody id="admin-table-rows"></tbody>
+            </table>
+        </div>
+
+        <h4 style="color:#8e95a5; font-size:14px; margin:12px 0 6px;">Добавить новый скин</h4>
+        <div class="admin-grid">
+            <div class="field"><label>Название</label><input type="text" id="form-item-name" placeholder="Chroma Shark" /></div>
+            <div class="field"><label>Тип</label>
+                <select id="form-item-type"><option value="Нож">Нож</option><option value="Пистолет">Пистолет</option></select>
+            </div>
+            <div class="field"><label>Редкость</label>
+                <select id="form-item-rarity">
+                    <option value="common">Обычный</option>
+                    <option value="rare">Редкий</option>
+                    <option value="legendary">Легендарный</option>
+                    <option value="godly">Godly</option>
+                </select>
+            </div>
+            <div class="field"><label>Цена (R$)</label><input type="number" id="form-item-price" placeholder="500" /></div>
+            <div class="field"><label>Цвет блока</label><input type="text" id="form-item-color" placeholder="#1c2436" /></div>
+            <button class="btn-sm btn-sm-green" style="height:38px;" onclick="addNewProductItem()">➕ Создать</button>
+        </div>
+    </section>
+
+</div>
+
+<!-- CART SIDEBAR -->
+<div class="cart-sidebar" id="shopping-cart-sidebar">
+    <div class="cart-header">
+        <h2>🛒 Корзина</h2>
+        <button class="cart-close" onclick="toggleCartSidebar(false)">✕</button>
+    </div>
+    <div class="cart-items" id="cart-items-container"></div>
+    <div class="cart-footer">
+        <div class="cart-total"><span>Итого</span><span class="sum" id="cart-total-sum-display">0</span></div>
+        <button class="btn-checkout" onclick="processCheckoutPayment()">Оплатить с баланса</button>
+    </div>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="modal-overlay" id="login-modal-overlay">
+    <div class="modal">
+        <h2>Вход / Регистрация</h2>
+        <p style="font-size:12px; color:#8e95a5; text-align:center; margin-bottom:16px;">admin / admin — для входа в админку</p>
+        <div class="field"><label>Логин</label><input type="text" id="auth-username-field" autocomplete="off" /></div>
+        <div class="field"><label>Пароль</label><input type="password" id="auth-password-field" /></div>
+        <div class="actions">
+            <button class="btn-cancel" onclick="closeAuthModal()">Отмена</button>
+            <button class="btn-login" onclick="submitUserAuthData()">Войти</button>
+        </div>
+    </div>
+</div>
+
+<!-- DEPOSIT MODAL -->
+<div class="modal-overlay" id="deposit-modal-overlay">
+    <div class="modal">
+        <h2>💰 Пополнение</h2>
+        <div class="gamepass-link" id="gamepass-link-container"></div>
+        <p class="text-muted" style="text-align:justify;">Купите геймпас, затем сообщите свой логин администратору для начисления Robux на баланс.</p>
+        <div class="actions"><button class="btn-cancel" style="width:100%;" onclick="closeDepositModal()">Закрыть</button></div>
+    </div>
+</div>
+
+<!-- WRITE TO BUYER MODAL -->
+<div class="modal-overlay" id="write-modal-overlay">
+    <div class="modal">
+        <h2>✉️ Написать покупателю</h2>
+        <div class="field"><label>Кому</label><input type="text" id="write-target" readonly /></div>
+        <div class="field"><label>Сообщение</label><textarea id="write-message" placeholder="Введите ваше сообщение..."></textarea></div>
+        <div class="actions">
+            <button class="btn-cancel" onclick="closeWriteModal()">Отмена</button>
+            <button class="btn-login" onclick="sendMessageToBuyer()">Отправить</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ===== ИНИЦИАЛИЗАЦИЯ =====
+    const DEFAULT_PRODUCTS = [
+        { id: 'item_1', name: "Chroma Luger", type: "Пистолет", rarity: "godly", price: 1500, color: "#2c1c1c" },
+        { id: 'item_2', name: "Elderwood Scythe", type: "Нож", rarity: "godly", price: 2200, color: "#251c2c" },
+        { id: 'item_3', name: "Candy Knife", type: "Нож", rarity: "legendary", price: 950, color: "#2c251c" },
+        { id: 'item_4', name: "Laser Gun", type: "Пистолет", rarity: "rare", price: 450, color: "#1c222c" },
+        { id: 'item_5', name: "Viper Blade", type: "Нож", rarity: "rare", price: 300, color: "#1a2420" },
+        { id: 'item_6', name: "Default Knife", type: "Нож", rarity: "common", price: 10, color: "#1a1e24" }
+    ];
+
+    // Инициализация localStorage
+    if (!localStorage.getItem('mm2_db_products')) {
+        localStorage.setItem('mm2_db_products', JSON.stringify(DEFAULT_PRODUCTS));
+    }
+    if (!localStorage.getItem('mm2_db_users')) {
+        localStorage.setItem('mm2_db_users', JSON.stringify({ 'admin': 0 }));
+    }
+    if (!localStorage.getItem('mm2_gamepass_url')) {
+        localStorage.setItem('mm2_gamepass_url', 'https://www.roblox.com');
+    }
+    if (!localStorage.getItem('mm2_purchase_log')) {
+        localStorage.setItem('mm2_purchase_log', JSON.stringify([]));
+    }
+
+    let productsState = JSON.parse(localStorage.getItem('mm2_db_products'));
+    let usersDatabase = JSON.parse(localStorage.getItem('mm2_db_users'));
+    let purchaseLog = JSON.parse(localStorage.getItem('mm2_purchase_log'));
+    let shoppingCartState = [];
+    let currentSessionUser = null;
+
+    // ===== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ =====
+    function getRarityTranslation(rarity) {
+        const dict = { 'common': 'Обычный', 'rare': 'Редкий', 'legendary': 'Легендарный', 'godly': 'Godly' };
+        return dict[rarity] || rarity;
+    }
+
+    function rarityColor(r) {
+        return { common: '#8e9eab', rare: '#3498db', legendary: '#f39c12', godly: '#e74c3c' }[r] || '#fff';
+    }
+
+    function saveLog() {
+        localStorage.setItem('mm2_purchase_log', JSON.stringify(purchaseLog));
+    }
+
+    // ===== ОТОБРАЖЕНИЕ КАТАЛОГА =====
+    function renderMarketCatalogGrid() {
+        const grid = document.getElementById('market-catalog-grid');
+        grid.innerHTML = '';
+        productsState.forEach(product => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `
+                <div class="img" style="background:${product.color || '#121418'};">${product.type === 'Нож' ? '🔪' : '🔫'}</div>
+                <div class="name">${product.name}</div>
+                <div class="type">${product.type}</div>
+                <div class="rarity" style="color:${rarityColor(product.rarity)}">${getRarityTranslation(product.rarity)}</div>
+                <div class="footer">
+                    <span class="price">${product.price} R$</span>
+                    <button class="btn-buy" onclick="addProductToCart('${product.id}')">В корзину</button>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    // ===== АВТОРИЗАЦИЯ =====
+    function openAuthModal() { document.getElementById('login-modal-overlay').classList.add('active'); }
+    function closeAuthModal() {
+        document.getElementById('login-modal-overlay').classList.remove('active');
+        document.getElementById('auth-username-field').value = '';
+        document.getElementById('auth-password-field').value = '';
+    }
+
+    function submitUserAuthData() {
+        const username = document.getElementById('auth-username-field').value.trim();
+        const pass = document.getElementById('auth-password-field').value;
+        if (!username || !pass) { alert('Заполните все поля!'); return; }
+        currentSessionUser = username;
+        if (usersDatabase[username] === undefined) {
+            usersDatabase[username] = 0;
+            localStorage.setItem('mm2_db_users', JSON.stringify(usersDatabase));
+        }
+        document.getElementById('user-display-block').style.display = 'flex';
+        document.getElementById('current-username-text').textContent = username;
+        updateUserBalanceDisplay();
+        if (username === 'admin' && pass === 'admin') {
+            document.getElementById('admin-panel-btn').style.display = 'block';
+            document.getElementById('admin-gamepass-url').value = localStorage.getItem('mm2_gamepass_url');
+            renderAdminControlTable();
+            renderPurchaseLog();
+        }
+        const authBtn = document.getElementById('auth-btn');
+        authBtn.textContent = 'Выйти';
+        authBtn.className = 'btn-red';
+        authBtn.onclick = executeLogoutProcedure;
+        closeAuthModal();
+        alert(`Добро пожаловать, ${username}!`);
+    }
+
+    function executeLogoutProcedure() {
+        currentSessionUser = null;
+        shoppingCartState = [];
+        refreshShoppingCartDOM();
+        document.getElementById('admin-panel-btn').style.display = 'none';
+        document.getElementById('admin-panel-section').style.display = 'none';
+        document.getElementById('user-display-block').style.display = 'none';
+        const authBtn = document.getElementById('auth-btn');
+        authBtn.textContent = 'Войти';
+        authBtn.className = 'btn';
+        authBtn.onclick = openAuthModal;
+        alert('Вы вышли из аккаунта.');
+    }
+
+    function updateUserBalanceDisplay() {
+        if (currentSessionUser) {
+            document.getElementById('current-balance-text').textContent = usersDatabase[currentSessionUser];
+        }
+    }
+
+    // ===== АДМИН-ПАНЕЛЬ =====
+    function toggleAdminSection() {
+        const section = document.getElementById('admin-panel-section');
+        section.style.display = section.style.display === 'block' ? 'none' : 'block';
+        if (section.style.display === 'block') {
+            renderAdminControlTable();
+            renderPurchaseLog();
+        }
+    }
+
+    // ===== ЛОГ ПОКУПОК =====
+    function renderPurchaseLog() {
+        const container = document.getElementById('purchase-log-container');
+        container.innerHTML = '';
+        if (purchaseLog.length === 0) {
+            container.innerHTML = '<p class="text-muted" style="padding:12px;">Пока нет покупок</p>';
+            return;
+        }
+        // Показываем свежие сверху
+        const reversed = [...purchaseLog].reverse();
+        reversed.forEach(entry => {
+            const div = document.createElement('div');
+            div.className = 'log-entry';
+            div.innerHTML = `
+                <span class="buyer">${entry.buyer}</span>
+                <span class="item">${entry.item}</span>
+                <span class="price">${entry.price} R$</span>
+                <span class="time">${entry.time}</span>
+                <button class="btn-write" onclick="openWriteModal('${entry.buyer}')">✉️</button>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    // ===== НАПИСАТЬ ПОКУПАТЕЛЮ =====
+    let currentWriteTarget = '';
+
+    function openWriteModal(buyerName) {
+        currentWriteTarget = buyerName;
+        document.getElementById('write-target').value = buyerName;
+        document.getElementById('write-message').value = '';
+        document.getElementById('write-modal-overlay').classList.add('active');
+    }
+
+    function closeWriteModal() {
+        document.getElementById('write-modal-overlay').classList.remove('active');
+        currentWriteTarget = '';
+    }
+
+    function sendMessageToBuyer() {
+        const message = document.getElementById('write-message').value.trim();
+        if (!message) { alert('Введите сообщение!'); return; }
+        alert(`✅ Сообщение для ${currentWriteTarget}:\n\n"${message}"\n\n(в реальном проекте здесь был бы API для отправки)`);
+        closeWriteModal();
+    }
+
+    // ===== УПРАВЛЕНИЕ ТОВАРАМИ (АДМИН) =====
+    function renderAdminControlTable() {
+        const tableBody = document.getElementById('admin-table-rows');
+        tableBody.innerHTML = '';
+        productsState.forEach(product => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><input value="${product.name}" onchange="updateProductInDb('${product.id}','name',this.value)" /></td>
+                <td>${product.type}</td>
+                <td>
+                    <select onchange="updateProductInDb('${product.id}','rarity',this.value)">
+                        ${['common','rare','legendary','godly'].map(r =>
+                            `<option value="${r}" ${r===product.rarity?'selected':''}>${getRarityTranslation(r)}</option>`
+                        ).join('')}
+                    </select>
+                </td>
+                <td><input type="number" value="${product.price}" onchange="updateProductInDb('${product.id}','price',Number(this.value))" /></td>
+                <td><button class="btn-del" onclick="removeProductFromDb('${product.id}')">Удалить</button></td>
+            `;
+            tableBody.appendChild(tr);
+        });
+    }
+
+    function updateProductInDb(id, property, newValue) {
+        const product = productsState.find(item => item.id === id);
+        if (product) {
+            product[property] = property === 'price' ? (isNaN(newValue) || newValue < 0 ? 0 : newValue) : newValue;
+            localStorage.setItem('mm2_db_products', JSON.stringify(productsState));
+            renderMarketCatalogGrid();
+            renderAdminControlTable();
+        }
+    }
+
+    function removeProductFromDb(id) {
+        productsState = productsState.filter(item => item.id !== id);
+        localStorage.setItem('mm2_db_products', JSON.stringify(productsState));
+        renderMarketCatalogGrid();
+        renderAdminControlTable();
+    }
+
+    function addNewProductItem() {
+        const name = document.getElementById('form-item-name').value.trim();
+        const type = document.getElementById('form-item-type').value;
+        const rarity = document.getElementById('form-item-rarity').value;
+        const price = parseInt(document.getElementById('form-item-price').value);
+        const color = document.getElementById('form-item-color').value.trim() || '#151922';
+        if (!name || isNaN(price) || price < 0) { alert('Некорректные параметры товара!'); return; }
+        productsState.push({ id: 'item_' + Date.now(), name, type, rarity, price, color });
+        localStorage.setItem('mm2_db_products', JSON.stringify(productsState));
+        document.getElementById('form-item-name').value = '';
+        document.getElementById('form-item-price').value = '';
+        document.getElementById('form-item-color').value = '';
+        renderMarketCatalogGrid();
+        renderAdminControlTable();
+    }
+
+    function saveGamepassUrl() {
+        const url = document.getElementById('admin-gamepass-url').value.trim();
+        localStorage.setItem('mm2_gamepass_url', url);
+        alert('Ссылка на геймпас обновлена!');
+    }
+
+    function adminAddBalanceToUser() {
+        const targetUser = document.getElementById('admin-target-username').value.trim();
+        const amount = parseInt(document.getElementById('admin-deposit-amount').value);
+        if (!targetUser || isNaN(amount) || amount <= 0) { alert('Укажите правильного пользователя и сумму!'); return; }
+        if (usersDatabase[targetUser] === undefined) { alert('Такой пользователь ни разу не заходил на сайт!'); return; }
+        usersDatabase[targetUser] += amount;
+        localStorage.setItem('mm2_db_users', JSON.stringify(usersDatabase));
+        updateUserBalanceDisplay();
+        document.getElementById('admin-target-username').value = '';
+        document.getElementById('admin-deposit-amount').value = '';
+        alert(`Пользователю ${targetUser} начислено ${amount} Robux!`);
+    }
+
+    // ===== КОРЗИНА =====
+    function toggleCartSidebar(open) {
+        const sidebar = document.getElementById('shopping-cart-sidebar');
+        if (open) sidebar.classList.add('open');
+        else sidebar.classList.remove('open');
+    }
+
+    function addProductToCart(id) {
+        if (!currentSessionUser) {
+            alert('Вы не можете добавлять товары в корзину, пока не зарегистрируетесь!');
+            openAuthModal();
+            return;
+        }
+        const product = productsState.find(item => item.id === id);
+        if (product) {
+            shoppingCartState.push({ ...product, instanceId: 'inst_' + Date.now() + Math.random() });
+            refreshShoppingCartDOM();
+        }
+    }
+
+    function removeInstanceFromCart(instanceId) {
+        shoppingCartState = shoppingCartState.filter(item => item.instanceId !== instanceId);
+        refreshShoppingCartDOM();
+    }
+
+    function refreshShoppingCartDOM() {
+        document.getElementById('cart-counter-display').textContent = shoppingCartState.length;
+        const container = document.getElementById('cart-items-container');
+        container.innerHTML = '';
+        let total = 0;
+        shoppingCartState.forEach(item => {
+            total += item.price;
+            const div = document.createElement('div');
+            div.className = 'cart-item';
+            div.innerHTML = `
+                <div class="info"><div class="name">${item.name}</div><div class="price">${item.price} R$</div></div>
+                <button class="remove" onclick="removeInstanceFromCart('${item.instanceId}')">✕</button>
+            `;
+            container.appendChild(div);
+        });
+        document.getElementById('cart-total-sum-display').textContent = total;
+    }
+
+    // ===== ОПЛАТА =====
+    function processCheckoutPayment() {
+        if (!currentSessionUser) { alert('Сначала авторизуйтесь!'); return; }
+        if (shoppingCartState.length === 0) { alert('Корзина пуста!'); return; }
+        const total = shoppingCartState.reduce((sum, item) => sum + item.price, 0);
+        if (usersDatabase[currentSessionUser] < total) {
+            alert(`Недостаточно средств!\nВаш баланс: ${usersDatabase[currentSessionUser]} R$\nСумма: ${total} R$`);
+            return;
+        }
+        // Списание
+        usersDatabase[currentSessionUser] -= total;
+        localStorage.setItem('mm2_db_users', JSON.stringify(usersDatabase));
+        updateUserBalanceDisplay();
+
+        // Запись в лог покупок
+        const now = new Date();
+        const timeStr = now.toLocaleString('ru-RU', { hour12: false });
+        shoppingCartState.forEach(item => {
+            purchaseLog.push({
+                buyer: currentSessionUser,
+                item: item.name,
+                price: item.price,
+                time: timeStr
+            });
+        });
+        saveLog();
+        if (currentSessionUser === 'admin') renderPurchaseLog();
+
+        alert(`✅ Оплачено ${total} R$! Остаток: ${usersDatabase[currentSessionUser]} R$`);
+        shoppingCartState = [];
+        refreshShoppingCartDOM();
+        toggleCartSidebar(false);
+    }
+
+    // ===== ДЕПОЗИТ =====
+    function openDepositModal() {
+        const modal = document.getElementById('deposit-modal-overlay');
+        const container = document.getElementById('gamepass-link-container');
+        const url = localStorage.getItem('mm2_gamepass_url');
+        container.innerHTML = `<a href="${url}" target="_blank">Купить Gamepass</a>`;
+        modal.classList.add('active');
+    }
+
+    function closeDepositModal() {
+        document.getElementById('deposit-modal-overlay').classList.remove('active');
+    }
+
+    // ===== СТАРТ =====
+    window.onload = () => {
+        renderMarketCatalogGrid();
+        refreshShoppingCartDOM();
+    };
+</script>
+</body>
+</html>
